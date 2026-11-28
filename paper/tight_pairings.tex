@@ -1,0 +1,292 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs,array,tikz,longtable}
+\usepackage[margin=1.06in]{geometry}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdfauthor={idyllic47},pdftitle={Bounds, Restricted Classes, and Periodic Reductions for Tight Monotone Pairings in Permutations}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newcommand{\id}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\sk}{\mathrm{skew}}
+\newcommand{\sep}{\mathrm{sep}}
+\newcommand{\eps}{\varepsilon}
+\title{Bounds, Restricted Classes, and Periodic Reductions for Tight Monotone Pairings in Permutations}
+\author{idyllic47}
+\date{November 28, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A block of $2r$ consecutive entries is good if its positions can be partitioned into $r$ increasing pairs or $r$ decreasing pairs. We construct permutations avoiding every good block and obtain a lower bound of the form $2r^2+2r\log_2 r-O(r)$ for the forcing threshold. Within skew-merged permutations the threshold is $2r^2+O(r)$, within separable permutations it is quadratic, and within three increasing chains it lies between $3r$ and $4r+2$. A locally periodic order admits a representation by ordered layers with signed drift. This excludes several families of periods and reduces general finiteness to finiteness for each fixed monotone chain cover. Separate finite enumerations give the unrestricted thresholds $26,44,66,95$ for $4\le r\le7$. General finiteness for $r\ge8$ remains open. The constructions, restricted-class inequalities and periodic reductions are verified in Lean 4.36.0 with its bundled standard library and zero custom axioms.
+\end{abstract}
+\noindent\textit{MSC 2020.} Primary 05A05. Secondary 05C70, 68V20.\\
+\textit{Keywords.} Tight multiple twins, permutations, skew-merged permutations, separable permutations, perfect matchings, formal verification.
+
+\section{Introduction and main results}
+In a permutation $a_0,\ldots,a_{N-1}$ choose a start $s$ and partition $[s,s+2r)$ into pairs $(i,j)$ with $i<j$. The pairs may interleave. They form tight $r$-twins of length two if all $a_i<a_j$ or all $a_i>a_j$. Call the window \emph{good} in that case, and the permutation \emph{avoiding} if it has no good window. Relative order alone matters, so we freely use distinct integers and standardize by replacing entries with their ranks. Write $f(r,2)$ for the least forcing length, with value $\infty$ if avoiding lengths are unbounded. In a class closed under consecutive patterns a witness of length $N$ gives threshold at least $N+1$.
+
+Dudek, Grytczuk and Ruci\'nski~\cite{DGR} determined the first two values $6,12$. Their Proposition~4.5 gives $r^2+5r-12$ for the lower bound when $r\ge3$. Their Problem~7.4 asks for an upper bound or a proof of infinity for $r\ge4$. Our approach is to construct long avoiding permutations and to identify classes where a sufficiently long permutation forces a good window. Put $\eps=r\bmod 2$ and $B=2r^2-3r+3-\eps$.
+
+\begin{theorem}[General lower bounds]\label{th:gen}
+For $r\ge3$, $f(r,2)\ge B+1$. For $r\ge7$ it is at least $2r^2-2-\eps$, and for $r\ge8$ at least $2r^2+r-4-\eps$. For $k\ge1$ and $r\ge6\cdot2^k-3$,
+\[
+ f(r,2)\ge 2r^2+(2k-1)r+8-6\cdot2^k-\eps .
+\]
+In particular $f(7,2)\ge95$ and $f(8,2)\ge132$.
+\end{theorem}
+\begin{theorem}[One increasing and one decreasing chain]\label{th:sk}
+Set $T_r=2r(2+\lfloor(r-1)/2\rfloor)$. For $r\ge3$,
+$B+1\le f_{\sk}(r,2)\le 2T_r-1$. Hence $f_{\sk}(r,2)=2r^2+O(r)$, and $f(r,2)>f_{\sk}(r,2)$ for $r\ge93$.
+\end{theorem}
+\begin{theorem}[Separable permutations]\label{th:sep}
+For $r\ge2$, $f_{\sep}(r,2)\le\min(4r^2+5r,3r^2+13r+1)$, with lower bound $B+1$ for $r\ge3$. The length-$94$ witness at $r=7$ and witnesses attaining the iterated bound of Theorem~\ref{th:gen} can be chosen nonseparable.
+\end{theorem}
+\begin{theorem}[Three increasing chains]\label{th:three}
+Write $f_{p,q}$ for the threshold in permutations covered by $p$ increasing and $q$ decreasing subsequences. For $r\ge2$,
+$3r\le f_{3,0}(r,2)\le4r+2$. The ascending-only threshold in this class lies in $[4r,4r+2]$.
+\end{theorem}
+\begin{theorem}[Local periodicity and chain covers]\label{th:period}
+Locally $L$-periodic comparisons of distinct entries admit a layered-drift realization. For $r\ge2$ a period dividing $2r$ or $2r+1$ forces a good window. Under uniform drift this also holds for $L\mid 2r-1$ or $L\le r+2$. For fixed $r\ge1$, $f(r,2)<\infty$ if and only if $f_{p,q}(r,2)<\infty$ for every fixed $p,q$.
+\end{theorem}
+\begin{center}\begin{tabular}{@{}lll@{}}\toprule
+Class & Forcing threshold & Proof ingredient\\\midrule
+Unrestricted & lower bound, Thm.~\ref{th:gen} & extend both ends of a core\\
+Skew-merged & $2r^2+O(r)$ & two record walks\\
+Separable & $\Theta(r^2)$ & suffix matching deficiencies\\
+Three increasing chains & $\Theta(r)$ & parity of three colors\\
+Arbitrary fixed chain counts & equivalence, Thm.~\ref{th:period} & periodic comparisons\\\bottomrule
+\end{tabular}\end{center}
+
+\section{Window matching criteria, dual chains, and exposure}
+Fix one direction. Join two positions if the pair has that direction. A perfect matching induces a fixed-point-free involution taking each vertex to its partner. Conversely the two-cycles of such an involution partition the window. The recursive predicate \id{Cover} processes entries in reverse time. Remove the last chronological vertex and any compatible partner, retaining the order of the others. Restriction of the involution gives the recursive step, and adjoining the deleted two-cycle gives the converse. Induction from the empty matching proves \id{cover_iff_pairInvolution} and justifies the Boolean partner-deletion test.
+
+\paragraph{A rectangle version of Tutte's criterion.}
+For the increasing graph draw the $n=2r$ points at $(i+1,n-a_i)$, using ranks from zero. An edge then descends to the right. Along a coordinatewise nondecreasing lattice path from $(0,0)$ to $(n,n)$ score a step $(h,k)\to(i,j)$ by $c+(c\bmod2)$, where $c$ counts points in $(h,i]\times(k,j]$. Let $M$ be the largest score. Then a perfect matching exists exactly when $M=n$.
+
+Indeed let $U$ consist of the points retained by the path. Distinct step rectangles have no cross edge, so each odd rectangle contributes an odd component. The score is at most $|U|+o(G[U])$, where $o$ counts odd components. Conversely the components induced by any $U$ occur consecutively in the position order on $U$. A retained point between the ends of an edge must meet one of its ends, and the horizontal projections of edges along a connected path cover the intervening positions. Successive component boxes are ordered in both coordinates since no edge joins them. Enclose each by a step rectangle, joining the steps by horizontal and vertical segments. Additional points can only increase the score. This proves $M=\max_U(|U|+o(G[U]))$. The whole rectangle scores $n$, and the upper inequality $M\le n$ is precisely Tutte's criterion~\cite{Tutte}. Prefix sums and maximization over predecessor corners compute $M$ in $O(n^4)$ time and $O(n^2)$ space. This derivation uses the classical matching theorem; the Lean star theorem below starts with two certificates.
+
+Take opposite-direction chains $R,Q$ certifying failure. Draw an incidence edge for each pair of boxes sharing a point. Two such edges with distinct endpoints would have to agree in horizontal order and disagree in vertical order. Thus all edges share a box. In a row-centered star, all but at most one representative of the odd $R$-boxes lie among the $Q$-deletions. Parity of $n$ gives $o_R\ge |S_R|+2$, hence $|S_Q|>|S_R|$. A column center forces the reverse inequality. An empty or singleton edge set allows both counts, a contradiction (each certificate has odd boxes). Thus the center is unique and has at least two neighbors. This proves \id{dual_chain_star}. Window span need not be monotone along an avoiding path: the three windows of size eight in $(0,1,2,7,6,5,4,3,9,8)$ have spans $7,8,7$ and all fail the recursive test (\id{span_bulge}).
+
+For an odd slice of length $2r-1$, let $E_\pm$ be the ranks whose deletion leaves a matching of the indicated sign. A new right-hand rank $k$ is avoiding precisely when $\max E_-< k\le\min E_+$, with sentinels $-1,2r-1$. Indeed a partner of the new entry must expose a matching and must compare in the chosen direction. If both a left neighbor $l$ and a right neighbor $z$ give avoiding windows, each increasing exposed value $x$ satisfies $z<x<l$; a decreasing one satisfies $l<x<z$. Thus one exposure set is empty. If both sets vanish on $h\ge1$ consecutive odd slices, every even $(2r-2)$-slice of their union is obtained by deleting an endpoint from one of them. This proves avoidance for parameter $r-1$ when $r\ge2$.
+
+\paragraph{Deficiency.}
+Let $d_e(I)$ be the minimum number of vertices left unmatched in direction $e$. For adjacent parts of sizes $a,b$ and deficiencies $x,y$, absence of cross edges gives $x+y$. A complete cross join gives
+\[
+ \max\{x-b,\ y-a,\ (a+b)\bmod 2\}.
+\]
+Each term is necessary by capacity or parity. For sufficiency pair unmatched vertices across the cut until one side is exhausted. On the side with fewer unmatched vertices, break matched edges as needed, using their two ends to absorb two more exposed vertices at a time. Stop at a parity remainder or when all opposite vertices have been used. This proves the two exact recurrences. Deleting or adding one vertex changes deficiency by at most one, by restricting or extending a matching. For complementary directions a maximum matching in one leaves an independent set which is a clique in the other. Pairing within the clique gives $d_++d_-\le n+(n\bmod2)$. On an even window, zero deficiency gives a good window. If deleting two sites of an avoiding window leaves a perfect matching, the deleted sites must have the opposite direction, since their edge would complete that matching.
+
+\section{Improved general lower bounds and prefix sharpness}
+\paragraph{Record wings.}
+Use signed positions around zero. Put $a(z)=z$ for $|z|<r$ and $a(-z)=-a(z)$. Farther to the right put $a(z)=\pm z$ according to the following walk. At depths $d=r-1,\ldots,2$ alternate directions starting downwards. Take $d$ steps in the current direction, then $\lfloor(r-d)/2\rfloor$ excursions of one step back and one forward. Finish with one step in the next direction. Each wing has length
+\[
+ W=1+r(r-2)-\lfloor(r-1)/2\rfloor .
+\]
+Indeed each depth contributes $r-((r-d)\bmod2)$ steps. The distinct absolute distances and opposite signs at reflected sites ensure injectivity.
+
+Read the center from left to right with height increments $+1$, then follow the right wing. At the start of depth $d$ the current height and a height at most $r$ steps earlier differ by $d+1$. Every new height lies strictly between them; both endpoints are within the preceding $2r$ steps. At the end the difference from the starting height is $d$, giving the opposite-direction induction. The initial difference is $r$, and the final step fits strictly between heights differing by two. A window can be reflected and negated so it ends on the right wing and starts no farther left than the center. A later entry is then a new maximum or minimum. For an increasing matching each negative record in any suffix must pair to its right with a positive record, hence each suffix sum must be nonnegative. The recent higher height furnishes a negative suffix sum. The recent lower height rules out a decreasing matching. The length is $2r-1+2W=B$, proving the first bound. It equals the bound of Proposition~4.5 after adding one for $r=3,4,5$ and exceeds it for $r\ge6$.
+
+\paragraph{Replacing the center.}
+An avoiding core of length at least $2r-1$ can carry these wings whenever its first and last $r+1$ entries form monotone runs of the required end type (either direction is allowed). Place each new entry outside the entire previous range. Negate if necessary so the last run increases. Compare each crossing window to the ideal record word obtained by replacing its old sites by an increasing run below all new highs and above all new lows. Every increasing edge persists in this word, which fails the height test. If the window contains at least $r+1$ old sites, their final $r+1$ form an independent set for descent. With fewer old sites all old comparisons already agree with the ideal word. Reverse and negate to attach the other wing. The exact attachment lemma is \id{attach_wings_avoids}.
+
+For the five-block core take $d\ge4$, $2d+1\le r$. In chronological order the block lengths are
+\[
+ (r-d,\ d+1,\ 2r-2d-3,\ d+1,\ r-d),
+\]
+their value bands have ranks $(1,4,3,2,5)$, and only the middle block decreases. Figure~\ref{fig:core} records all comparisons. For an ascending edge the sum of its endpoint weights is nonnegative with block weights $(1,0,-1,0,1)$. For a descending edge use $(-1,0,0,0,-1)$. Every window meets an outer block because the three interior blocks total $2r-1$. In the ascending test every window contains more middle than outer entries: at either end it contains $r-1$ middle entries against $r-d$ outer entries (or the entire middle block if shorter), and moving toward the interior only increases the middle count until the opposite outer block enters. The two outer blocks cannot both contribute more than one entry in total when a window meets both (the intervening length is $2r-1$). Both total weights are negative. Thus neither direction can cover the window.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1.2cm,y=.51cm]
+\draw[->] (0,0)--(5.6,0) node[right]{position};
+\draw[->] (0,0)--(0,6.3) node[above]{rank};
+\foreach \x/\y/\sg/\lab in {0/1/1/A,1/4/1/B,2/3/-1/C,3/2/1/D,4/5/1/E}{
+\fill[teal!10] (\x+.08,\y-.4) rectangle (\x+.92,\y+.4);
+\draw[very thick,teal!75!black] (\x+.12,\y-.32*\sg)--(\x+.88,\y+.32*\sg);
+\node[below] at (\x+.5,0){$\lab$};}
+\end{tikzpicture}
+\caption{Five value bands in their position order. Segment slopes give the internal orders. Widths are schematic.}\label{fig:core}
+\end{figure}
+
+The seven- and nine-block cores have lengths $5r-7$ and $6r-9$. For precision, the following data specify the two inflations for $r\ge8$. Each pair gives the value rank of a block and its internal sign, listed in position order:
+\begin{align*}
+7:\ & (5-,1+,4+,6+,3-,2+,7+),\\
+9:\ & (7-,1+,6+,8+,5-,2+,4+,9+,3-).
+\end{align*}
+The eight internal cut positions for nine blocks are
+\[
+ r,2r-4,2r-1,2r+1,4r-10,4r-8,4r-5,5r-9.
+\]
+For seven blocks the internal cuts are $r,2r-4,2r-1,2r+1,4r-8,4r-5$.
+A compact certificate consists of the following rows of block weights. Write $+$ for $1$ and $-$ for $-1$.
+\begin{center}\small\begin{tabular}{@{}cll@{}}\toprule
+Blocks & Ascending & Descending\\\midrule
+7 & \texttt{-+0+-0+}, \texttt{0+00-0+} &
+\texttt{+-0000-}, \texttt{+---++0}, \texttt{000-++0}\\
+9 & \texttt{-+0+-+0+-}, \texttt{0+00-00+0} &
+\texttt{+-00000-+}, \texttt{+---+++0+},\\
+ & & \texttt{+0+++---+}, \texttt{000-+++0+}, \texttt{+0+++-000}\\\bottomrule
+\end{tabular}\end{center}
+To check a row $w$ with cuts $b_j$, form
+\[
+ P(x)=\sum_j w_j\min\{b_{j+1}-b_j,\max(0,x-b_j)\}.
+\]
+For each direction, allowed pairs have nonnegative endpoint sum in every row. A matching would therefore give $P(s+2r)\ge P(s)$ simultaneously in all its rows. Substitution of the cuts gives incompatible inequalities for $0\le s\le b_{\rm last}-2r$: split at $s=b_j$ and $s=b_j-2r$ to reduce each test to linear inequalities. The piecewise primitives and these arithmetic checks are in \id{sevenCore} and \id{nineCore}. At $r=7$ one may use the separately checked 28-entry seed
+\[
+ (20,\ldots,14,\ 0,1,2,\ 11,12,13,\ 21,22,\ 10,\ldots,6,\ 3,4,5,\ 23,\ldots,27).
+\]
+The first and last $r+1$ sites of the seven- and nine-block seeds have the required monotone order. Adding $2W$ and then one gives the two block bounds.
+
+\paragraph{Repeated prepending.}
+Call an end admissible with parameter $a$ if the first $r+1$ entries increase, the following $r-2$ decrease, and exactly the first $a$ of the increasing entries are below the next entry. Both ends of the five-block core, reading the second end after reversal and negation, have parameter $r-d$. Scale the old entries by $K=r+1$. Prepend $r$ decreasing entries $Kz_i+r-i$ ($0\le i<r$). For $2\le\ell$ take $z_i$ above all old values until $i=r-\ell$, then take $z_i=p_0$. The negated new prefix has parameter $r-\ell$. In the final step use $\ell=0$ and $z_i=p_{r-2}$ everywhere. The sufficient budget is $a+2\ell+2\le r$ or, in the final step, $a+4\le r$.
+
+Here are the partner counts for the new windows, in the coordinates of the extended word. For a start $0\le s<r$ and positive $\ell$, the first position has no increasing partner if $s<r-\ell$. For the remaining starts the $s-1$ entries from $2r+1$ onwards can use only $[s,r+a)$, of size $r+a-s<s-1$. In the final step $r-s>2$ new entries can use only two high old sites, or, when $r-s\le2$, the last $s-1$ sites can use only $[r,r+a)$. For descent, a positive start includes the full increasing run of size $r+1$. At start zero, the $r-1$ entries after site $r$ have only $r-\ell$ partners; in the final step site $2r-1$ is isolated. Old windows retain their order. This proves both extension rules.
+
+Take $d_k=3\cdot2^k-2$. The identities $d_1=4$ and $d_{j+1}=2d_j+2$ allow $k-1$ ordinary steps and a final step at either end, negating between steps. The old core remains order-isomorphic up to the accumulated symmetry. Extending the opposite end by reversal and negation, then attaching the record wings, gives length $4r-2d_k-1+2kr+2W$. This proves Theorem~\ref{th:gen}. Choosing $k=\lfloor\log_2((r+3)/6)\rfloor$ for $r\ge9$ gives a lower bound of the form $2r^2+2r\log_2 r-O(r)$.
+
+The budget has a converse for this particular end constraint. For $r\ge4$ and $2\le a\le r+1$ take the $2r-1$ entries
+\[
+ p_i=\begin{cases}i&i<a,\\i+2r&a\le i\le r,\\a+2r-2-i&i>r.\end{cases}
+\]
+This has the prescribed prefix. Suppose $1\le m\le2r-1$ new entries preserve avoidance and the old suffix order, and negation restores parameter $a'=r-d$, $d\ge1$. Then $2d+2\le r-a$. Indeed $m<r$ overlaps opposite monotone runs in two entries. For $m=2r-1$ the window starting at $r$ consists of two increasing runs of lengths $r-1,r+1$. For odd $r$ pair within them. For even $r$ pair the outer endpoints if they ascend, then pair within the two even remainders. If the endpoints descend, the preceding window starting at $m-r$ has its left half entirely above its right half, by the prefix orders, so pair across the cut. Otherwise put $b=\min(r-1,m-a')$ and start at $m-b$. If the asserted inequality fails, $r-1-b\le b+a$. Take $z=\max(b,r-1-b)$ and pair the first $z$ sites with the last $z$ in order. The restored prefix puts the new outer sites below their partners and the first $a$ old sites below the old tail. The remaining even middle lies in the increasing run. This is the contradiction in \id{scalar_extension_worst_case}.
+
+\section{Skew-merged permutations and structural separation}
+A skew-merged permutation splits into an increasing and a decreasing subsequence~\cite{Stankova}. First consider a sequence of records. Mark a new high by $+1$, a new low by $-1$, and write $H$ for the partial sums. A window admits an ascending pairing precisely when every suffix sum is nonnegative. Necessity was used above. For sufficiency scan from the right, matching every negative with an unused positive to its right. Pair the remaining positives among themselves. Negating the signs gives the descending criterion.
+
+Thus at each time $t\ge2r$ avoidance supplies a strictly higher and a strictly lower predecessor within $2r$ steps. For $2r\le a\le t$ one has $|H(t)-H(a)|<r$. Indeed at a first rise of $r$ above $H(a)$ a higher predecessor $d$ must precede $a$. The unit speed gives $a-d>r$ and $t-a\ge r$, contrary to $t-d\le2r$. Apply the argument also to $-H$. If $T\ge T_r$, trace $k=1+\lfloor(r-1)/2\rfloor$ predecessors in each direction starting at $T$. Both endpoints are at times at least $2r$, and their heights differ by at least $2k\ge r$. This proves \id{record_time_bound}.
+
+Cut just before the first entry at which some increasing-chain value exceeds some decreasing-chain value in the prefix, or at the end if there is no crossing. Before the cut every increasing-chain value is lower than every decreasing-chain value. After the cut the reverse holds by monotonicity and the crossing pair. Read the prefix backwards and the suffix forwards. In each reading every point is a record, so each part has at most $T_r-1$ entries. For the lower bound the signed-distance construction lies on the lines $y=i-c$ and $y=c-i$, which themselves give the two chains. Finally at $k=4$ the iterated witness length is $2r^2+7r-89-\eps$, larger than $2(T_r-1)$ for every $r\ge93$. These inequalities prove Theorem~\ref{th:sk}.
+
+\section{Separable permutations}
+A separable permutation is obtained from singletons by direct and skew sums~\cite{BBL}: at each binary split the left interval is wholly below or wholly above the right one. Its decomposition tree is called a cotree. The patterns $2413,3142$ admit no such first split, as inspection at each of their three cuts shows. Restricting a cotree to selected sites and suppressing unary nodes gives a cotree again. Thus either pattern certifies nonseparability.
+
+If both children have size at least $r$, match the last $r$ left sites across the cut to the first $r$ right sites. Hence in an avoider one can descend along the larger child, peeling blocks of length $<r$ until a central interval of size $1,\ldots,r-1$ remains. On either side, reading outward, each successive block is entirely above or below its predecessors. Write $t_j$ for block boundaries, $b=t_{j+1}-t_j$ and $\sigma=+1$ for a block joined above, $-1$ below. A bound $K$ strictly exceeding each wing length gives total length $<2K+r$.
+
+For a block let $h$ be its largest suffix deficiency in direction $\sigma$, minus one. The singleton suffix ensures $h\ge0$. For every suffix $J$ the two-color estimate and the prefix deletion bound give
+\[
+ d_\sigma(J)\le h+1,\qquad h+d_{-\sigma}(J)\le b.
+\]
+For the second inequality compare $J$ with a maximizing suffix: moving its start costs at most the distance moved, and the shorter common suffix has sum of deficiencies at most its size plus one. Start $U_0=V_0=0$ and update
+\[
+ U_{j+1}=U_j+\sigma(b-h),\qquad V_{j+1}=U_j+\sigma b .
+\]
+In particular $U$ changes at unit speed per site and $|V_{j+1}-U_{j+1}|=h<b$.
+
+We give the trace argument explicitly. For either sign $e$ and $t_j\ge2r$ there is $p<j$ with
+\[
+ e(V_p-V_j)\ge1,\qquad t_j-t_p\le 2r\,e(V_p-V_j),\qquad t_j-t_p\le4r .
+\]
+To see the role of the last block set $s=t_j-2r$. For the partial window up to $t_{j-1}$ track $D=d_e([s,t_{j-1}))+eU_{j-1}$. The prefix estimate gives $D\le eV_p+1$ for some $p\le j-1$ with $s\le t_p+2r$, and $D\le eV_p$ if $s>t_p$. For details, let $F_j=d_e([s,t_j))+eU_j$ for $s<t_j$. On a whole block in direction $-e$ the union rule gives $F_{j+1}\le F_j$, using $h+d_{-\sigma}\le b$. In direction $e$, the join rule gives $F_{j+1}\le\max(F_j,eV_{j+1}+1)$: the old deficiency minus $b$ contributes at most $F_j$, and the other two terms use $d_\sigma\le h+1$ and parity at most one. In the first partial block of sign $e$, choose its right boundary as $p$, by the suffix bound. In a partial block of sign $-e$, the suffix bound gives $F_{j+1}\le eU_j$. Trace the consecutive adverse blocks to their first boundary $t_p$. Along this run $eU$ is nonincreasing, and $eU_p\le eV_p$ since the preceding sign was favorable or $p=0$. This run has length less than $2r$: otherwise pair sites $r$ apart in its first window; every pair crosses blocks since individual lengths are less than $r$. Hence $s\le t_p+2r$. During subsequent whole blocks retain $p$ when $F$ does not increase, or reset $p$ to the new endpoint using the displayed maximum. This establishes both margins. The full last block and the even, positive final deficiency give $2+eV_j\le D$. These inequalities give a one-unit gain within $2r$ or a two-unit gain within $4r$; the endpoint induction with the reset cases is \id{BlockData.prefixMargin}.
+
+Trace backwards for each sign until $t_p<2r$. For a wing of length $m$ the two resulting inequalities add to
+\[
+ 2m\le t_u+t_l+2r(V_u-V_l).
+\]
+The early endpoints differ in $V$ by less than $2r$ (the endpoint distance bound is \id{BlockData.Vdist}). Hence $m<2r+2r^2$. Alternatively stop upon crossing below $6r$; a step of length at most $4r$ leaves both stopping points at or after $2r$. For these late endpoints $2(V_u-V_l)\le3r$. In detail, anchor at $t_i\ge2r$. In either sign $e$ the cap is $C=eV_i+\lfloor3r/2\rfloor$. Suppose $V$ first exceeds this cap in direction $e$ at boundary $t_{j+1}$, and put $s=t_{j+1}-2r$. Propagating the whole-block maximum gives
+\[
+ F_j\le\max\{C+1,\ eV_i+\max(r,t_i-s)\}.
+\]
+Indeed if $s\ge t_i$, the partial-block estimate starts at most $C+1$. If $s<t_i$, the estimate at the anchor is $F_i\le eV_i+\max(r,t_i-s)$: split off the last block, use $|U_i-V_i|=h$ and the two suffix bounds there, and charge each earlier site at most one unit of deficiency. Since $2+eV_{j+1}\le F_j$, a violation requires $t_i-s>3r/2$. But $eV_{j+1}\le eU_i+t_{j+1}-t_i$ by unit speed, and $eU_i\le eV_i+r$, so it also requires $t_{j+1}-t_i>r/2$. The two lengths sum to $2r$. At each step $U_{j+1}$ lies between $U_j$ and $V_{j+1}$, proving the cap simultaneously for $U,V$ by induction. Summing the two traces now gives $2m<12r+3r^2$. Applying the two wing bounds proves the upper estimates of Theorem~\ref{th:sep}.
+
+Every nonempty interval in the signed-distance construction has an endpoint of greatest absolute value. This endpoint is extreme in value, also in case of a tie since entries are distinct. Splitting off that singleton proves separability by induction. In the length-$94$ construction the old seed indices $0,7,13,15$ give values $(20,0,21,10)$ of type $3142$. At a final prepend let $y$ be the first new site. In old coordinates $p_0<p_{r+1}<p_{r-2}$, and $y$ lies between the scaled values of $p_{r-2}$ and $p_{r-1}$. Thus $y$ followed by the old sites $0,r-1,r+1$ has pattern $3142$. Subsequent embeddings preserve the pattern up to reversal and complementation, which preserve the forbidden pair. This proves the witness assertions.
+
+
+\section{Monotone chain covers, periodic normal form, and the chain-ladder equivalence}
+\paragraph{Three increasing chains.}
+Color each site by the length of a longest decreasing subsequence ending there, minus one. A decreasing subsequence meets each increasing chain at most once, so the colors are $0,1,2$. Inversions strictly increase the color. In an even window with no ascending matching, exactly two color counts must be odd. Otherwise pairing within each color suffices. Moreover the two odd colors occur in weakly increasing color order after discarding the third color: a larger color before a smaller color gives an ascending pair, leaving all three counts even.
+
+Here is the parity argument giving the linear upper bound. Put $m=2r-1$. On each odd overlap record the subset $Q$ of odd colors. For adjacent windows failing the ascending test, a left extension by color $l$ and a right extension by $y$ must each toggle $Q$ to a two-element set. In the left extension, if $l$ belongs to that set it must be the smaller member whenever the other member occurs in the overlap. In the right extension the analogous member must be the larger. For successive odd overlaps $Q,P$, let their departing and entering colors be $x,y$. The shared window has parity $Q\triangle\{y\}=P\triangle\{x\}$. Testing these two-element and order requirements gives
+\[
+ (x,y)=(0,2)\quad\text{or}\quad x=y,\quad Q=\{0,1,2\}.
+\]
+For an explicit finite check, loop over the eight subsets for each of $Q,P$ and the three choices of each of $l,x,y,z$. Test the left and right requirements for $(Q,l,y)$ and $(P,x,z)$, then the displayed symmetric-difference equality. The same single-overlap check forces $1\in Q$ whenever both extensions are possible. These are the finite lemmas \id{table} and \id{hasOne}.
+
+Suppose all windows in $4r+2$ entries fail. Apply the transition rule to $(c_i,c_{i+m})$ for $1\le i\le m+2$. In $[2,2+m)$ there is a site of color 2: the rule at 1 either ends in 2 or preserves all three odd colors, moving a 2 at site 1 to $1+m$ if needed. There is a site of color 1 by the single-overlap check. The next interval $[2+m,2+2m)$ contains a 0 by the rule at $2+m$. Its predecessor at distance $m$ must also be 0. The 1 and 2 in the first interval likewise persist at distance $m$. Order these three fixed sites as $i<j<k$. In the window starting at $i$ the other two colors are odd, so $c_j<c_k$. Starting at $j$ and then $k$ gives $c_k<c_i<c_j$, a contradiction.
+
+For the ascending-only lower bound use three increasing runs of lengths $2r-1,1,2r-1$ in decreasing value bands. Every window contains the singleton, with no ascending partner. For two-direction avoidance encode a tier word $t$ by $a_i=i+Nt_i$ with $N=3r-1$. For even $r$ use $2^{r-1}1^{r+1}0^{r-1}$ (exponents denote repetitions). Each window contains the odd middle run, isolated from the others in the ascending graph. Its $r+1$ sites exclude descent by cardinality. For odd $r$ use $0\,3^{r-2}\,2\,1^{2r-1}$. Group the initial 0 with the final 1's for a three-chain cover. The 2 has only the initial 0 as an ascending partner. Even when both occur, removing this pair isolates the odd 3-run. Every window has at least $r+1$ sites of the final increasing chain, counting the initial 0 when necessary. This proves Theorem~\ref{th:three}.
+
+The sequence $a_t=t+100(0,5,4,3,2,7,6,1)_{t\bmod8}$ has strict positive period-eight drift. All eight six-site phases fail the ascending matching test. The residue classes increase; the eight sites $5,6,9,10,11,12,15,16$ decrease. Thus exactly eight chains are necessary. Phase 1 has three adjacent decreasing pairs, so this example concerns one direction. More generally the first-crossing cut of Section~4 applies separately to each increasing/decreasing chain pair. Sorting their at most $pq$ cuts leaves at most $pq+1$ consecutive segments with fixed relative order for each pair.
+
+A three-band version of the record-height argument already fails for $r=2$. Write tiers as $0,1,2$ and give entry $i$ value $8t_i+i$ in the outer tiers and $8t_i-i$ in the middle. The words $0210,0211,2102$ each fail all three possible perfect matchings in either direction. If tier weights are $l,m,h$, negate all three if necessary so $S=l+m+h\ge0$. Suppose each word has a negative suffix. If $m\ge0$, negativity in the second requires $h+2m<0$, hence $h<0$ and $l>0$. In the first word all suffix sums $l,m+l,S,S+l$ are then nonnegative. If $h\ge0$ with $m<0$, the third word can only have a negative suffix $l+h=S-m$, impossible. Now $m,h<0$ imply $l>0$ and $l+m=S-h>0$, again contradicting the first word. This rules out a common assignment with both signs of suffix sum in every word.
+
+\paragraph{Layered drift.}
+For period $L>0$ write $t=qL+i$. Assign phase $i$ a layer $\lambda_i$, an integer offset $o_i$, and a sign $\sigma_i\in\{-1,1\}$ constant within each layer. Order times by the lexicographic keys
+\[
+ (\lambda_i,\ o_i+\sigma_i Lq,\ i).
+\]
+All keys are distinct. On a finite slice their ranks give integer values realizing the comparisons. Local periodicity means that translating by $L$ preserves comparisons at distance less than $2r$. We show that the keys can reproduce every such comparison.
+
+Write $i\preceq_h j$ if eventually $a_{qL+i}\le a_{(q+h)L+j}$. Shift parameters add under composition. Put phases in one component when each reaches the other for some shift. The resulting partial order of components admits integer layer numbers increasing along every strict reachability. Fix a root in each component. Its self-shifts all have one weak sign: a positive self-shift $p$ and a negative one $h$ would compose to a self-shift $-p$ using $(-h-1)p+ph=-p$. Together with $p$ this forces eventual equality at distance $pL$, contradicting injectivity. Choose the sign $\sigma$ making the root's self-shifts nonnegative after multiplication by $\sigma$.
+
+Let $d_i$ be the minimum signed shift from the root to $i$. A return path bounds this set below, so the minimum exists. An eventual strict comparison $i<_h j$ within the component yields $d_j\le d_i+\sigma h$. At equality use the strict relation $i\prec j$ defined by $i<_{\sigma(d_j-d_i)}j$. It is transitive and irreflexive, so its predecessor counts $b_i<L$ increase strictly on its edges. Put $o_i=-Ld_i+b_i$. In either case $o_i<o_j+\sigma Lh$. Local comparisons repeat under every forward period and therefore give these eventual comparisons. Applying the construction in both orientations proves equality of all local orders. Only comparisons enter the argument, so the same proof applies to injective rational values.
+
+Adjacent window labels agreeing on their overlap have a common rational realization. Extend inductively by choosing a fresh rational in the open gap prescribed by the ordered overlap (a ray at an extreme), avoiding the finitely many previous choices. Thus periodic overlap-consistent labels lift to the layered form just proved. If avoiding lengths are unbounded, some sufficiently long avoiding word repeats a standardized overlap state; repeat the intervening transitions indefinitely. Conversely each such cycle gives arbitrarily long avoiding slices. Within the layered form every phase is a monotone subsequence of the indicated sign. If $p$ phases increase and $q=L-p$ decrease, the same fixed $(p,q)$ covers every slice. This contradicts finiteness of that rung. Restricting an unrestricted finite threshold gives the converse implication. This proves the finiteness equivalence with the quantifiers in the order $\forall p,q\,\exists N$.
+
+\paragraph{Obstructions to periodic avoidance.}
+Let $L\mid M$. Rank one $M$-slice and take the direction of the median layer. Mark the lower half as openers for ascent or the upper half for descent, assigning the median to the openers when $M$ is odd. Repeat these marks every $M$ sites. An earlier opener and later closer compare in the chosen direction: different layers retain their order, and a layer meeting both halves contains the median and drifts in the chosen direction. For endpoints in the same copy use the ranking directly; in a later copy its drift only strengthens the comparison. Rotate the sign word just after its last minimum of cumulative balance. In even length this gives a balanced parenthesis word. In odd length the nonempty prefixes have positive balance, so deleting the first opener gives a balanced word. Matching each closer to the most recent free opener gives the desired pairs. For $M=2r$ this uses the whole word; for $M=2r+1$ it uses the last $2r$. For $M=2r-1$ the same odd rotation leaves a balanced interior and two boundary sites $M$ apart. Uniform sign makes this final pair compatible. Translation of a start by multiples of $L$ reduces it to one period.
+
+For the short-period assertion it suffices that $a_t<a_{t+L}$ on $\mathbb Z$; negation handles negative drift. If $L\le r$, lay the $2r$ positions in rows of width $L$. The rectangles of columns of heights $\lfloor2r/L\rfloor$ and $\lceil2r/L\rceil$ have even area. Pair vertically when the height is even. An odd height is at least three and its width is even. In the first three rows split columns into pairs. In a three-row tile with columns $A,B$, choose the cross pair $A_2,B_2$ if $A_2<B_2$, and $B_1,A_2$ otherwise. The latter is ascending since $B_1<B_2$. The two remaining entries of each column pair vertically. Pair the remaining rows vertically. For $L=r+1,r+2$ one needs respectively a good ascending core of two or four sites. Positive integer drift gives arbitrarily late adjacent entries both above any prescribed level. Take the first such adjacent pair above the initial pair's maximum and examine its two predecessors. This yields adjacent rises at disjoint sites or two interleaved rises on four consecutive sites (\id{high_pair}). Surround the short core by $2r-L$ pairs at distance $L$, obtaining $2r$ sites. These arguments prove the period assertions of Theorem~\ref{th:period}.
+
+\section{Finite enumerations and computational bounds}
+For unrestricted permutations take as vertices the rank patterns of $m=2r-1$ sites. An avoiding insertion rank gives an edge to the standardized new suffix. A walk can always be realized: insert a new value in the prescribed gap and standardize the whole word. If the graph is acyclic with longest path $b$ edges, the threshold is $m+b+1$; a directed cycle permits arbitrarily long avoidance. Thus the upper bounds in Table~\ref{tab:exact} depend on exhaustive finite computations. The $r=2,3$ unrestricted entries also appear in~\cite{DGR}.
+
+\begin{table}[ht]\centering
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+$r$ &2&3&4&5&6&7&8&9\\\midrule
+$f(r,2)$ &6&12&26&44&66&95&&\\
+$f_{\sep}(r,2)$ &6&12&26&44&66&94&&\\
+$f_{3,0}(r,2)$ &6&9&12&15&18&21&24&27\\
+$f_{4,0}(r,2)$ &6&10&13&16&&&&\\\bottomrule
+\end{tabular}
+\caption{Thresholds from Python enumeration. Blank cells have no exact value reported here. Each threshold is one plus maximum avoiding length.}\label{tab:exact}
+\end{table}
+For $r=2,\ldots,6$ the longest paths have $2,6,18,34,54$ edges. At $r=7$ the sparse enumeration retains $471\,807\,352$ internal candidate states and counts $302\,394\,292$ internal edges. Its reverse audit regenerates predecessors and checks strict depth decrease along successor edges with that depth convention. The maximum length is $94$. Lean separately certifies the lower bound. For separable permutations enumerate all blocks of size $k<r$ with their two directional prefix and suffix deficiencies. Pull a required lower bound $h$ on a new suffix deficiency back across the last block. If the old part has length $j$ and the block deficiency is $y$, a union requires old deficiency at least $\max(0,h-y)$. A join needs nothing if $\max(y-j,(j+k)\bmod2)\ge h$; otherwise it requires old deficiency at least $h+k$. Apply the same rule with $h=2$ at every new crossing window, using the appropriate prefix of the block. Combine requirements coordinatewise by maxima. At equal extension length a smaller vector subsumes a larger one, since every prefix meeting the larger requirements also meets the smaller. An empty run of $r-1$ consecutive extension lengths terminates the recurrence since $k\le r-1$. A two-ended search then tests the remaining candidate lengths and materializes an avoiding cotree at the largest feasible length. At $r=7$ the maximum separable length is $93$, one shorter than the unrestricted maximum.
+
+For three increasing chains the search enumerates canonical color words and tests the comparisons forced by odd color counts and transitive closure. For four chains it retains the overlap pattern and the end values of decreasing subsequences, discarding any extension that would exceed width four. The periodic search branches on phase and distance comparisons, propagating order constraints and pruning a branch as soon as some window has a forced perfect matching. For $r=8,9,10$ respectively, the search visits the following numbers of nodes at periods $5,6,7,8$:
+\[
+ \begin{pmatrix}
+ 2044&1200&84606&45894\\2256&1200&82788&48820\\2044&1346&102774&46160
+ \end{pmatrix}.
+\]
+Every one of these twelve searches exhausts its branches. The first unknown unrestricted threshold is at $r=8$. A proof of finiteness there must exclude every period. It is also open here whether the linear threshold for three increasing chains equals $3r$ for all $r$, and whether the two ends of the separable quadratic estimate have the same leading coefficient.
+
+\section{Lean 4 formalization}
+The package uses Lean 4.36.0 and its bundled \texttt{Std}. The seven modules share the namespace \texttt{TightPairings}. In \texttt{Core}, \id{IsGoodWindow} takes the disjunction of the two directions and \id{IsAvoidingSeq} requires injectivity and quantifies over all legal starts. The universal threshold in \texttt{ChainLadder} is expressed by the existence predicate \id{FiniteThreshold}. Constructive lower bounds are existential statements about an avoiding length, while upper bounds universally exclude avoidance at the specified length. Table~\ref{tab:lean} lists the source identifiers.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.31\linewidth}>{\raggedright\arraybackslash}p{.64\linewidth}@{}}
+\caption{Correspondence between the mathematical results and Lean declarations.}\label{tab:lean}\\
+\toprule Module and result & Declaration in \texttt{TightPairings}\\\midrule\endfirsthead
+\toprule Module and result & Declaration\\\midrule\endhead
+Core: matching, dual chains & \id{cover_iff_pairInvolution}, \id{dual_chain_star}, \id{span_bulge}\\
+Core: record wings & \id{general_lower_bound_signed_distance}, \id{general_lower_bound}\\
+IteratedBounds: cores & \id{five_block_core_avoids}, \id{seven_block_lower_bound}, \id{nine_block_lower_bound}, \id{f7_lower_bound_94}, \id{f8_lower_bound_131}\\
+IteratedBounds: extension & \id{upper_prepend_step}, \id{final_prepend_step}, \id{improved_iterated_lower_bound}, \id{scalar_extension_worst_case}\\
+SkewMerged: Theorem~\ref{th:sk} & \id{record_time_bound}, \id{record_avoiding_bound}, \id{skew_merged_lower_bound}, \id{skew_merged_upper_bound}, \id{beyond_skew_merged}\\
+MatchingDeficiency: joins and unions & \id{exact_join}, \id{exact_union}, \id{interval_two_colors}, \id{excluded_edge_of_avoiding}\\
+SeparableBounds: Theorem~\ref{th:sep} & \id{spine_decomposition}, \id{separable_weighted_upper_bound}, \id{separable_tail_upper_bound}, \id{separable_upper_bound}, \id{separable_lower_bound}, \id{nonseparable_f7_witness_94}, \id{nonseparable_iterated_witness}\\
+ChainLadder: Theorem~\ref{th:three} & \id{three_increasing_chains_lower_bound}, \id{three_increasing_chains_upper_bound}, \id{three_increasing_chains_asc_lower_bound}, \id{three_increasing_chains_asc_forced}\\
+PeriodicStructure: exposure & \id{internal_exposure_dichotomy}, \id{double_empty_run_reduces}\\
+PeriodicStructure: order and periods & \id{closed_walk_layered_normal_form}, \id{layered_drift_good_of_divides}, \id{uniform_drift_good_of_divides_pred}, \id{uniform_drift_good_of_period_le_add_two}, \id{negative_drift_good_of_period_le_add_two}\\
+ChainLadder: lifts and finiteness & \id{overlap_rational_lift}, \id{closed_labels_layered}, \id{extract_avoiding_cycle}, \id{chain_ladder_finiteness_iff}\\\bottomrule
+\end{longtable}}
+The root imports all modules. The library builds from \texttt{Core} through the extension, periodic and deficiency lemmas; the restricted-class modules use these results. From the root run \texttt{lake build}, then \texttt{lake env leanchecker --fresh TightPairings}. The source contains 101 public theorems and 101 axiom reports. Their dependencies are contained in \id{propext}, \id{Classical.choice}, and \id{Quot.sound}. All proofs are complete and use zero custom axioms. The bilingual README gives the per-module commands and Python entry points. The finite graph upper certificates in Section~7 are computational results outside the Lean library.
+
+\paragraph{Reproducing the computational checks.}
+For example, run the following commands from the package root with Python assertions enabled. The first command retests finite instances of the signed-distance construction and reads the two integer witnesses directly from the Lean source. The second exhausts the twelve periodic cases in Section~7. The third performs the separate, large unrestricted enumeration for $r=7$, including the reverse edge audit.
+\begin{verbatim}
+python -B scripts/general_bounds.py
+python -B scripts/periodic_exact_exclusion.py
+python -B scripts/sparse_pairing_graph.py --r 7 --audit-edges
+\end{verbatim}
+The Python programs use NumPy, Numba and NetworkX. To rebuild the typeset paper, run \texttt{make} in the \texttt{paper} directory; the supplied rule invokes pdfLaTeX twice after a source change.
+
+\paragraph{Acknowledgments.}
+The author thanks the Lean 4 developers. Mathematical derivation, manuscript preparation and formalization were AI-assisted.
+\begin{thebibliography}{9}
+\bibitem{DGR} A. Dudek, J. Grytczuk and A. Ruci\'nski,
+\href{https://doi.org/10.1007/s00026-021-00559-y}{Tight multiple twins in permutations},
+\textit{Ann. Comb.} \textbf{25} (2021).
+\bibitem{Tutte} W. T. Tutte, \href{https://doi.org/10.1112/jlms/s1-22.2.107}{The factorization of linear graphs}, \textit{J. London Math. Soc.} \textbf{s1-22} (1947), 107--111.
+\bibitem{Stankova} Z. E. Stankova, \href{https://doi.org/10.1016/0012-365X(94)90242-9}{Forbidden subsequences}, \textit{Discrete Math.} \textbf{132} (1994), 291--316.
+\bibitem{BBL} P. Bose, J. F. Buss and A. Lubiw, \href{https://doi.org/10.1016/S0020-0190(97)00209-3}{Pattern matching for permutations}, \textit{Inform. Process. Lett.} \textbf{65} (1998), 277--283.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,5 @@
+name = "TightPairings"
+defaultTargets = ["TightPairings"]
+
+[[lean_lib]]
+name = "TightPairings"
